@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dynamic Invoice Generator</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f4;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 900px;
+            margin: auto;
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+        }
+        .header, .footer {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        .section {
+            margin-bottom: 30px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: left;
+        }
+        th {
+            background-color: #f2f2f2;
+        }
+        .total {
+            font-weight: bold;
+            font-size: 1.2em;
+        }
+        .editable {
+            border: none;
+            background: transparent;
+            width: 100%;
+            padding: 5px;
+        }
+        .editable:focus {
+            outline: 2px solid #007bff;
+            background: #f9f9f9;
+        }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            cursor: pointer;
+            border-radius: 5px;
+            margin-right: 10px;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        .add-row {
+            background: #28a745;
+        }
+        .add-row:hover {
+            background: #218838;
+        }
+        .remove-row {
+            background: #dc3545;
+            padding: 5px 10px;
+            font-size: 0.8em;
+        }
+        .remove-row:hover {
+            background: #c82333;
+        }
+        .logo-img {
+            max-height: 100px;
+            margin-bottom: 10px;
+        }
+        .controls {
+            margin-bottom: 20px;
+            text-align: right;
+        }
+        input[type="file"] {
+            display: none;
+        }
+        .upload-btn {
+            background: #6c757d;
+        }
+        .upload-btn:hover {
+            background: #5a6268;
+        }
+        @media print {
+            body { background: white; }
+            .controls, .no-print { display: none; }
+            .container { box-shadow: none; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="controls no-print">
+            <button onclick="addRow()">Add Item</button>
+            <button class="upload-btn" onclick="document.getElementById('logo-upload').click()">Upload Logo</button>
+            <input type="file" id="logo-upload" accept="image/*" onchange="loadLogo(event)">
+            <button onclick="printInvoice()">Print / Save PDF</button>
+        </div>
+
+        <!-- Header -->
+        <div class="header">
+            <img src="" alt="Company Logo" class="logo-img" id="logo-img" style="display:none;">
+            <h1 contenteditable="true" class="editable">INVOICE</h1>
+            <p contenteditable="true" class="editable">Invoice #: <span id="invoice-num">INV-001</span></p>
+            <p contenteditable="true" class="editable">Date: <span id="invoice-date"></span></p>
+        </div>
+
+        <!-- Company & Client Info -->
+        <div class="section">
+            <table>
+                <tr>
+                    <td width="50%">
+                        <strong>From:</strong><br>
+                        <div contenteditable="true" class="editable" id="company-info">
+                            Your Company Name<br>
+                            123 Business St.<br>
+                            City, State 12345<br>
+                            Email: info@company.com<br>
+                            Phone: (123) 456-7890
+                        </div>
+                    </td>
+                    <td width="50%">
+                        <strong>Bill To:</strong><br>
+                        <div contenteditable="true" class="editable" id="client-info">
+                            Client Name<br>
+                            456 Client Ave.<br>
+                            City, State 67890<br>
+                            Email: client@email.com<br>
+                            Phone: (987) 654-3210
+                        </div>
+                    </td>
+                </tr>
+            </table>
+        </div>
+
+        <!-- Line Items -->
+        <div class="section">
+            <table id="items-table">
+                <thead>
+                    <tr>
+                        <th>Description</th>
+                        <th width="15%">Quantity</th>
+                        <th width="15%">Unit Price</th>
+                        <th width="15%">Total</th>
+                        <th width="10%" class="no-print">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td contenteditable="true" class="editable">Service / Product Description</td>
+                        <td contenteditable="true" class="editable qty">1</td>
+                        <td contenteditable="true" class="editable price">100.00</td>
+                        <td class="line-total">100.00</td>
+                        <td class="no-print"><button class="remove-row" onclick="removeRow(this)">Remove</button></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Totals -->
+        <div class="section" style="text-align: right;">
+            <table style="width: 40%; margin-left: auto;">
+                <tr>
+                    <td>Subtotal:</td>
+                    <td id="subtotal">100.00</td>
+                </tr>
+                <tr>
+                    <td contenteditable="true" class="editable">Tax (%): <span id="tax-rate">10</span></td>
+                    <td id="tax-amount">10.00</td>
+                </tr>
+                <tr class="total">
+                    <td>Total:</td>
+                    <td id="grand-total">110.00</td>
+                </tr>
+            </table>
+        </div>
+
+        <!-- Notes & Footer -->
+        <div class="section">
+            <strong>Notes:</strong>
+            <div contenteditable="true" class="editable" id="notes">
+                Thank you for your business! Payment due within 30 days.
+            </div>
+        </div>
+
+        <div class="footer">
+            <div contenteditable="true" class="editable">
+                <p>Payment Terms: Net 30</p>
+                <p>Bank Details: Account #123456789, Routing #987654321</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Set current date
+        document.getElementById('invoice-date').textContent = new Date().toLocaleDateString();
+
+        // Update totals on input
+        document.addEventListener('input', calculateTotals);
+
+        function calculateTotals() {
+            let subtotal = 0;
+            document.querySelectorAll('#items-table tbody tr').forEach(row => {
+                const qty = parseFloat(row.querySelector('.qty').textContent) || 0;
+                const price = parseFloat(row.querySelector('.price').textContent) || 0;
+                const lineTotal = qty * price;
+                row.querySelector('.line-total').textContent = lineTotal.toFixed(2);
+                subtotal += lineTotal;
+            });
+            document.getElementById('subtotal').textContent = subtotal.toFixed(2);
+
+            const taxRate = parseFloat(document.getElementById('tax-rate').textContent) || 0;
+            const tax = subtotal * (taxRate / 100);
+            document.getElementById('tax-amount').textContent = tax.toFixed(2);
+
+            const grandTotal = subtotal + tax;
+            document.getElementById('grand-total').textContent = grandTotal.toFixed(2);
+        }
+
+        function addRow() {
+            const table = document.getElementById('items-table').getElementsByTagName('tbody')[0];
+            const row = table.insertRow();
+            row.innerHTML = `
+                <td contenteditable="true" class="editable">New Item</td>
+                <td contenteditable="true" class="editable qty">1</td>
+                <td contenteditable="true" class="editable price">0.00</td>
+                <td class="line-total">0.00</td>
+                <td class="no-print"><button class="remove-row" onclick="removeRow(this)">Remove</button></td>
+            `;
+            calculateTotals();
+        }
+
+        function removeRow(btn) {
+            btn.closest('tr').remove();
+            calculateTotals();
+        }
+
+        function loadLogo(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const img = document.getElementById('logo-img');
+                    img.src = e.target.result;
+                    img.style.display = 'block';
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function printInvoice() {
+            window.print();
+        }
+
+        // Initial calculation
+        calculateTotals();
+    </script>
+</body>
+</html>
